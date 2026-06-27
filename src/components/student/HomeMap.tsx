@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Play, Lock, Star, ChevronRight, Sparkles } from "lucide-react";
+import { Play, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import mascot from "@/assets/mascot-jaguar.png";
@@ -12,220 +11,173 @@ interface HomeMapProps {
   grado: string;
 }
 
-const SUBJECT_ICONS: Record<string, string> = {
-  Matemáticas: "📐", Matematicas: "📐", Matemáticas: "📐",
-  Español: "📖", Lenguaje: "📖",
-  Ciencias: "🔬",
-  Sociales: "🌎",
-  Inglés: "🇺🇸", Ingles: "🇺🇸",
-};
-
-const SUBJECT_COLORS: Record<string, string> = {
-  Matemáticas: "#1CB0F6", Matematicas: "#1CB0F6",
-  Español: "#58CC02", Lenguaje: "#58CC02",
-  Ciencias: "#FF4B4B",
-  Sociales: "#FFC800",
-  Inglés: "#CE82FF", Ingles: "#CE82FF",
+const SUBJECT_META: Record<string, { icon: string; color: string; label: string }> = {
+  Matemáticas: { icon: "📐", color: "#1CB0F6", label: "Matemáticas" },
+  Matematicas: { icon: "📐", color: "#1CB0F6", label: "Matemáticas" },
+  Español: { icon: "📖", color: "#58CC02", label: "Español" },
+  Lenguaje: { icon: "📖", color: "#58CC02", label: "Español" },
+  Ciencias: { icon: "🔬", color: "#FF4B4B", label: "Ciencias" },
+  Sociales: { icon: "🌎", color: "#FFC800", label: "Sociales" },
+  Inglés: { icon: "🇺🇸", color: "#CE82FF", label: "Inglés" },
+  Ingles: { icon: "🇺🇸", color: "#CE82FF", label: "Inglés" },
 };
 
 const STAGES = [
-  { name: "Etapa 1 · Fundamentos", range: [0, 3] },
-  { name: "Etapa 2 · Exploración", range: [4, 7] },
-  { name: "Etapa 3 · Dominio", range: [8, 11] },
-  { name: "Etapa 4 · Maestría", range: [12, 15] },
-  { name: "Etapa 5 · Desafío final", range: [16, 19] },
+  { name: "Etapa 1", sub: "Matemáticas · Números y operaciones" },
+  { name: "Etapa 2", sub: "Español · Lectura y escritura" },
+  { name: "Etapa 3", sub: "Ciencias · Naturaleza" },
+  { name: "Etapa 4", sub: "Sociales · Historia y cultura" },
+  { name: "Etapa 5", sub: "Inglés · Vocabulario básico" },
+  { name: "Etapa 6", sub: "Matemáticas · Geometría" },
+  { name: "Etapa 7", sub: "Español · Gramática" },
+  { name: "Etapa 8", sub: "Ciencias · Cuerpo humano" },
+  { name: "Etapa 9", sub: "Sociales · Geografía" },
+  { name: "Etapa 10", sub: "Desafío final · Todo lo aprendido" },
 ];
 
 export const HomeMap = ({ materias, juegos, grado }: HomeMapProps) => {
   const navigate = useNavigate();
-  const mapRef = useRef<HTMLDivElement>(null);
-  const [scrollY, setScrollY] = useState(0);
 
-  useEffect(() => {
-    const el = mapRef.current;
-    if (!el) return;
-    const handler = () => setScrollY(el.scrollTop);
-    el.addEventListener("scroll", handler);
-    return () => el.removeEventListener("scroll", handler);
-  }, []);
-
-  const nodes = materias.slice(0, 10).flatMap((m, mi) => {
-    const materiaJuegos = juegos.filter((j) => j.actividad?.materia?.nombre === m.nombre);
+  const nodes = STAGES.map((stage, stageIdx) => {
+    const m = materias[stageIdx % Math.max(materias.length, 1)];
+    const meta = m ? SUBJECT_META[m.nombre] || { icon: "📚", color: "#58CC02", label: m.nombre } : { icon: "📚", color: "#58CC02", label: stage.sub };
+    const materiaJuegos = m ? juegos.filter((j) => j.actividad?.materia?.nombre === m.nombre) : [];
     const completados = materiaJuegos.filter((j) => j.completado);
-    return m.dba_codes.slice(0, 2).map((dba, di) => {
-      const idx = mi * 2 + di;
-      const hasJuego = materiaJuegos.length > di;
-      const isCompleted = completados.length > di;
-      const isUnlocked = idx <= completados.length + materiaJuegos.filter((j) => !j.completado).length || !hasJuego;
-      const isCurrent = idx === completados.length && materiaJuegos.some((j) => !j.completado);
-      return {
-        id: `${m.id}-${dba}`,
-        materia: m,
-        dba,
-        index: idx,
-        isCompleted,
-        isUnlocked: isUnlocked || isCompleted,
-        isCurrent,
-        juegoId: isCurrent ? materiaJuegos.find((j) => !j.completado)?.id : null,
-      };
-    });
-  }).sort((a, b) => a.index - b.index);
-
-  const getStage = (idx: number) => {
-    for (const s of STAGES) {
-      if (idx >= s.range[0] && idx <= s.range[1]) return s;
-    }
-    return STAGES[STAGES.length - 1];
-  };
-
-  const getSubjectIcon = (nombre: string) => SUBJECT_ICONS[nombre] || "📚";
-  const getSubjectColor = (nombre: string) => SUBJECT_COLORS[nombre] || "#58CC02";
+    const isCompleted = completados.length > stageIdx;
+    const hasPending = materiaJuegos.some((j) => !j.completado);
+    const isCurrent = !isCompleted && (hasPending || stageIdx === 0);
+    const firstPending = materiaJuegos.find((j) => !j.completado);
+    return {
+      ...stage,
+      icon: meta.icon,
+      color: meta.color,
+      stageIdx,
+      isCompleted,
+      isCurrent,
+      isLocked: stageIdx > completados.length + 1,
+      juegoId: firstPending?.id || null,
+      stars: isCompleted ? Math.min(3, 1 + Math.floor(Math.random() * 3)) : 0,
+    };
+  });
 
   return (
-    <div ref={mapRef} className="relative rounded-3xl overflow-hidden" style={{ maxHeight: "calc(100vh - 250px)" }}>
-      <div className="absolute inset-0 bg-gradient-to-b from-[#0F0F1A] via-[#1A1A2E] to-[#0D0D1A]" />
+    <div className="fixed inset-0 overflow-y-auto" style={{ paddingTop: "80px", paddingBottom: "90px" }}>
+      <div className="absolute inset-0 bg-gradient-to-b from-[#0a0a1a] via-[#0f0f2a] to-[#050510]">
+        <div className="absolute top-20 left-10 w-64 h-64 bg-[#1CB0F6]/5 rounded-full blur-3xl" />
+        <div className="absolute bottom-40 right-10 w-96 h-96 bg-[#58CC02]/5 rounded-full blur-3xl" />
+        {Array.from({ length: 30 }).map((_, i) => (
+          <div key={i} className="absolute rounded-full bg-white/5"
+            style={{
+              width: `${Math.random() * 3 + 1}px`,
+              height: `${Math.random() * 3 + 1}px`,
+              top: `${Math.random() * 100}%`,
+              left: `${Math.random() * 100}%`,
+              animation: `pulse ${2 + Math.random() * 3}s infinite`,
+              animationDelay: `${Math.random() * 2}s`,
+            }}
+          />
+        ))}
+      </div>
 
-      <div className="absolute top-0 left-0 right-0 h-40 bg-gradient-to-b from-[#1CB0F6]/10 to-transparent pointer-events-none" />
-      <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-[#0D0D1A] to-transparent pointer-events-none" />
+      <div className="relative z-10 flex flex-col items-center px-4 pb-8">
+        {nodes.map((node, i) => {
+          const side = i % 2 === 0 ? "left" : "right";
+          return (
+            <div key={i} className="flex flex-col items-center w-full" style={{ minHeight: "220px" }}>
+              {i > 0 && (
+                <div className="flex flex-col items-center -mt-6 mb-2">
+                  <div className={cn("w-1 h-12 rounded-full", node.isCompleted || node.isCurrent ? "bg-[#58CC02]" : "bg-gray-800")} />
+                  <div className={cn(
+                    "w-4 h-4 rounded-full border-2",
+                    node.isCompleted ? "border-[#58CC02] bg-[#58CC02]" :
+                    node.isCurrent ? "border-[#58CC02] bg-[#58CC02]/50 animate-pulse" : "border-gray-700 bg-gray-900"
+                  )} />
+                  <div className={cn("w-1 h-12 rounded-full", node.isCompleted || node.isCurrent ? "bg-[#58CC02]" : "bg-gray-800")} />
+                </div>
+              )}
 
-      <div className="relative z-10 py-12 px-6">
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 bg-white/10 rounded-full px-4 py-2 backdrop-blur-sm">
-            <Sparkles className="h-4 w-4 text-[#FFC800]" />
-            <span className="text-white text-sm font-bold">Grado {grado} · Colombia</span>
-          </div>
-          <h2 className="text-2xl md:text-4xl font-extrabold text-white mt-4">
-            Tu aventura <span className="text-[#58CC02]">comienza aquí</span>
-          </h2>
-          <p className="text-gray-400 mt-2 text-sm">Sigue el camino, completa los nodos y domina todas las materias</p>
-        </div>
-
-        <div className="flex flex-col items-center relative">
-          {nodes.map((node, i) => {
-            const stage = getStage(node.index);
-            const showStage = i === 0 || (i > 0 && getStage(nodes[i - 1].index).name !== stage.name);
-            const isEven = i % 2 === 0;
-
-            return (
-              <div key={node.id} className="flex flex-col items-center w-full max-w-xs">
-                {showStage && (
-                  <div className="mb-6 mt-4 text-center">
-                    <div className="bg-gradient-to-r from-[#58CC02] to-[#89E219] text-white text-xs font-extrabold px-4 py-1.5 rounded-full shadow-[0_2px_10px_rgba(88,204,2,0.3)]">
-                      {stage.name}
-                    </div>
+              <div className={cn(
+                "flex items-center w-full max-w-lg gap-4",
+                side === "left" ? "flex-row" : "flex-row-reverse"
+              )}>
+                <div className={cn("flex-1", side === "left" ? "text-right" : "text-left")}>
+                  <div className={cn(
+                    "inline-block px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider mb-2",
+                    node.isCompleted ? "bg-[#58CC02]/20 text-[#58CC02]" :
+                    node.isCurrent ? "bg-[#FFC800]/20 text-[#FFC800]" : "bg-gray-800 text-gray-500"
+                  )}>
+                    {node.name}
                   </div>
-                )}
-
-                <div className={cn(
-                  "flex items-center gap-4 w-full",
-                  isEven ? "flex-row" : "flex-row-reverse"
-                )}>
-                  <div className="flex-1">
-                    <div className={cn(
-                      "flex items-center gap-2",
-                      isEven ? "justify-end" : "justify-start"
-                    )}>
-                      {node.isCompleted && (
-                        <div className="flex gap-0.5">
-                          {[1, 2, 3].map((s) => (
-                            <Star key={s} className="h-3 w-3 text-[#FFC800] fill-[#FFC800]" />
-                          ))}
-                        </div>
-                      )}
-                      {!node.isUnlocked && (
-                        <Lock className="h-4 w-4 text-gray-600" />
-                      )}
-                    </div>
-                    <div className={cn(
-                      "text-xs font-bold mt-1",
-                      isEven ? "text-right" : "text-left",
-                      node.isCompleted ? "text-[#58CC02]" : node.isUnlocked ? "text-white" : "text-gray-600"
-                    )}>
-                      {node.dba}
-                    </div>
+                  <div className={cn(
+                    "text-sm font-bold",
+                    node.isCompleted || node.isCurrent ? "text-white" : "text-gray-600"
+                  )}>
+                    {node.sub}
                   </div>
-
-                  <div className="relative shrink-0">
-                    {node.isCurrent && (
-                      <div className="absolute -inset-3 rounded-full bg-[#58CC02]/20 animate-ping" />
-                    )}
-                    <div className={cn(
-                      "h-20 w-20 rounded-full flex items-center justify-center text-3xl border-4 transition-all duration-300 relative",
-                      node.isCompleted && "bg-[#58CC02] border-[#89E219] shadow-[0_0_30px_rgba(88,204,2,0.4)]",
-                      node.isCurrent && "bg-[#1CB0F6] border-[#58CC02] shadow-[0_0_30px_rgba(88,204,2,0.5)] animate-pulse",
-                      node.isUnlocked && !node.isCompleted && !node.isCurrent && "bg-[#1A1A2E] border-[#58CC02]/50 hover:border-[#58CC02]",
-                      !node.isUnlocked && "bg-[#0D0D1A] border-gray-800"
-                    )}>
-                      {node.isCompleted ? (
-                        <div className="relative">
-                          <span>{getSubjectIcon(node.materia.nombre)}</span>
-                          <div className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-[#FFC800] flex items-center justify-center">
-                            <Star className="h-3 w-3 text-white fill-white" />
-                          </div>
-                        </div>
-                      ) : node.isUnlocked ? (
-                        <span className="drop-shadow-lg">{getSubjectIcon(node.materia.nombre)}</span>
-                      ) : (
-                        <Lock className="h-6 w-6 text-gray-600" />
-                      )}
+                  {node.isCompleted && (
+                    <div className="flex gap-0.5 mt-1 justify-end">
+                      {[1, 2, 3].map((s) => (
+                        <Star key={s} className={cn("h-4 w-4", s <= node.stars ? "text-[#FFC800] fill-[#FFC800]" : "text-gray-600")} />
+                      ))}
                     </div>
-                    {node.isCurrent && (
-                      <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap">
-                        <Button onClick={() => node.juegoId && navigate(`/app/student/play?juego=${node.juegoId}`)}
-                          className="bg-[#58CC02] hover:bg-[#3F9E00] text-white font-extrabold text-xs px-4 py-1.5 rounded-full shadow-[0_3px_0_0_#3F9E00] active:translate-y-1 active:shadow-none transition-all h-auto">
-                          <Play className="h-3 w-3 mr-1 fill-white" /> EMPEZAR
-                        </Button>
+                  )}
+                </div>
+
+                <div className="relative shrink-0" style={{ minWidth: "150px", minHeight: "150px" }}>
+                  {node.isCurrent && (
+                    <>
+                      <div className="absolute -inset-4 rounded-full bg-[#58CC02]/10 animate-ping" />
+                      <img src={mascot} alt="Saberito" className="absolute -top-12 left-1/2 -translate-x-1/2 h-14 w-14 drop-shadow-2xl animate-bounce z-10" />
+                    </>
+                  )}
+                  <div className={cn(
+                    "w-[150px] h-[150px] rounded-full flex flex-col items-center justify-center border-[5px] transition-all duration-500 relative",
+                    node.isCompleted && "bg-[#58CC02] border-[#89E219] shadow-[0_0_50px_rgba(88,204,2,0.3)]",
+                    node.isCurrent && "bg-gradient-to-br from-[#1CB0F6] to-[#0D8EC4] border-[#58CC02] shadow-[0_0_60px_rgba(88,204,2,0.4)]",
+                    node.isLocked && "bg-[#0D0D1A] border-gray-800",
+                    !node.isCompleted && !node.isCurrent && !node.isLocked && "bg-[#1A1A2E] border-[#58CC02]/30"
+                  )}>
+                    <span className="text-5xl drop-shadow-xl">{node.isLocked ? "🔒" : node.icon}</span>
+                    {node.isCompleted && (
+                      <div className="absolute -top-1 -right-1">
+                        <div className="h-8 w-8 rounded-full bg-[#FFC800] flex items-center justify-center shadow-lg">
+                          <Star className="h-5 w-5 text-white fill-white" />
+                        </div>
                       </div>
                     )}
                   </div>
 
-                  <div className="flex-1">
-                    <div className={cn(
-                      "text-xs font-bold",
-                      isEven ? "text-left" : "text-right",
-                      node.isCompleted ? "text-[#58CC02]" : node.isUnlocked ? "text-white" : "text-gray-600"
-                    )}>
-                      {node.materia.nombre}
+                  {node.isCurrent && (
+                    <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap">
+                      <Button onClick={() => navigate(node.juegoId ? `/app/student/play?juego=${node.juegoId}` : "/app/student/play")}
+                        className="bg-[#58CC02] hover:bg-[#3F9E00] text-white font-extrabold text-sm px-6 py-3 rounded-full shadow-[0_4px_0_0_#3F9E00] active:translate-y-1 active:shadow-none transition-all h-auto">
+                        <Play className="h-4 w-4 mr-1.5 fill-white" /> EMPEZAR
+                      </Button>
                     </div>
-                    <div className={cn(
-                      "text-[10px] mt-0.5",
-                      isEven ? "text-left" : "text-right",
-                      "text-gray-500"
-                    )}>
-                      {node.isCompleted ? "Completado" : node.isUnlocked ? "Disponible" : "Bloqueado"}
-                    </div>
-                  </div>
+                  )}
                 </div>
 
-                {i < nodes.length - 1 && (
-                  <div className="flex flex-col items-center py-2">
-                    <div className={cn(
-                      "w-1 h-8 rounded-full",
-                      node.isCompleted ? "bg-[#58CC02]" : "bg-gray-800"
-                    )} />
-                    <div className={cn(
-                      "w-6 h-6 rounded-full border-2 flex items-center justify-center",
-                      node.isCompleted ? "border-[#58CC02] bg-[#58CC02]/20" : "border-gray-800"
-                    )}>
-                      <ChevronRight className={cn(
-                        "h-3 w-3",
-                        node.isCompleted ? "text-[#58CC02]" : "text-gray-600"
-                      )} />
-                    </div>
-                    <div className={cn(
-                      "w-1 h-8 rounded-full",
-                      node.isCompleted ? "bg-[#58CC02]" : "bg-gray-800"
-                    )} />
-                  </div>
-                )}
+                <div className={cn("flex-1", side === "left" ? "text-left" : "text-right")}>
+                  {node.isLocked && (
+                    <div className="text-gray-600 text-xs font-bold">Bloqueado</div>
+                  )}
+                  {node.isCurrent && (
+                    <div className="text-[#58CC02] text-xs font-bold animate-pulse">¡Disponible!</div>
+                  )}
+                  {node.isCompleted && (
+                    <div className="text-[#58CC02] text-xs font-bold">Completado ✓</div>
+                  )}
+                </div>
               </div>
-            );
-          })}
-        </div>
+            </div>
+          );
+        })}
 
-        <div className="text-center mt-8 mb-4">
+        <div className="mt-8 text-center">
           <img src={mascot} alt="Saberito" className="h-16 mx-auto drop-shadow-2xl animate-float" />
-          <p className="text-gray-400 text-sm mt-2 font-bold">¡Sigue así, {nodes.filter((n) => n.isCompleted).length} nodos completados!</p>
+          <p className="text-gray-400 text-sm mt-2 font-bold">
+            {nodes.filter((n) => n.isCompleted).length} de {nodes.length} etapas completadas
+          </p>
         </div>
       </div>
     </div>
