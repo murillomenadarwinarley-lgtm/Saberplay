@@ -6,7 +6,7 @@ const steps = [
     color: "text-[#58CC02]",
     bg: "bg-[#E5F5D6]",
     title: "El estudiante juega",
-    desc: "Mini-juegos divertidos de reading, listening, writing y speaking alineados con los 8 DBA de Ingl&eacute;s grado 9&deg;.",
+    desc: "Mini-juegos divertidos para todas las materias alineados con los DBA del MEN.",
   },
   {
     icon: Brain,
@@ -19,7 +19,7 @@ const steps = [
     icon: FileText,
     color: "text-[#FF4B4B]",
     bg: "bg-[#FFD6D6]",
-    title: "El docente recibe la gu&iacute;a",
+    title: "El docente recibe la guía",
     desc: "Plan de refuerzo personalizado por estudiante y por curso para intervenir de manera efectiva.",
   },
 ];
@@ -32,7 +32,7 @@ export const HowItWorks = () => (
           Del juego al plan de refuerzo
         </h2>
         <p className="text-gray-500 mt-3 text-lg">
-          Conectamos cada partida con los DBA de Ingl&eacute;s del Ministerio de Educaci&oacute;n.
+          Conectamos cada partida con los DBA del Ministerio de Educación Nacional.
         </p>
       </div>
       <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
@@ -49,7 +49,7 @@ export const HowItWorks = () => (
               <p className="text-sm text-gray-500 mt-3 leading-relaxed" dangerouslySetInnerHTML={{ __html: s.desc }} />
             </div>
             {i < steps.length - 1 && (
-              <div className="hidden md:block absolute top-1/2 -right-6 text-3xl text-gray-300">&#8594;</div>
+              <div className="hidden md:block absolute top-1/2 -right-6 text-3xl text-gray-300">→</div>
             )}
           </div>
         ))}

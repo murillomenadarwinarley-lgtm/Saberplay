@@ -8,28 +8,28 @@ const roles = [
     color: "text-[#58CC02]",
     bg: "bg-[#E5F5D6]",
     title: "Estudiantes",
-    desc: "Practican ingl&eacute;s jugando, ganan rachas, suben de nivel y dominan los DBA.",
+    desc: "Practican todas las materias jugando, ganan rachas, suben de nivel y dominan los DBA.",
   },
   {
     icon: Users,
     color: "text-[#1CB0F6]",
     bg: "bg-[#D4F0FD]",
     title: "Docentes",
-    desc: "Reciben gu&iacute;as de refuerzo personalizadas por alumno y reportes detallados del curso.",
+    desc: "Reciben guías de refuerzo personalizadas por alumno y reportes detallados del curso.",
   },
   {
     icon: Heart,
     color: "text-[#FF4B4B]",
     bg: "bg-[#FFD6D6]",
     title: "Acudientes",
-    desc: "Siguen el progreso real de su hijo en ingl&eacute;s sin tecnicismos, con reportes semanales.",
+    desc: "Siguen el progreso real de su hijo en todas las materias sin tecnicismos, con reportes semanales.",
   },
   {
     icon: Building2,
     color: "text-[#FFC800]",
     bg: "bg-[#FFF4CC]",
     title: "Coordinadores",
-    desc: "Visualizan m&eacute;tricas institucionales de cobertura DBA por grado y sede.",
+    desc: "Visualizan métricas institucionales de cobertura DBA por grado y sede.",
   },
 ];
 

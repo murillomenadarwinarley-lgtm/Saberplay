@@ -1,40 +1,40 @@
-import { Headphones, BookOpen, MessageSquare, PenLine } from "lucide-react";
+import { Calculator, FlaskConical, BookOpen, Globe } from "lucide-react";
 
 const skills = [
   {
-    icon: Headphones,
+    icon: Calculator,
     color: "text-[#1CB0F6]",
     bg: "bg-[#D4F0FD]",
     border: "border-[#1CB0F6]",
-    title: "Listening",
-    desc: "Audios y di&aacute;logos cotidianos para entender ideas principales y detalles. DBA 1, 6.",
+    title: "Matemáticas",
+    desc: "Números, geometría y razonamiento lógico con juegos alineados a los DBA.",
     hue: "sky",
   },
   {
-    icon: BookOpen,
+    icon: FlaskConical,
     color: "text-[#58CC02]",
     bg: "bg-[#E5F5D6]",
     border: "border-[#58CC02]",
-    title: "Reading",
-    desc: "Textos descriptivos y narrativos sobre temas familiares e inter&eacute;s juvenil. DBA 1, 3.",
+    title: "Ciencias",
+    desc: "Naturaleza, cuerpo humano y universo a través de experimentos virtuales y retos.",
     hue: "green",
   },
   {
-    icon: MessageSquare,
+    icon: BookOpen,
     color: "text-[#FF4B4B]",
     bg: "bg-[#FFD6D6]",
     border: "border-[#FF4B4B]",
-    title: "Speaking",
-    desc: "Conversaciones, opiniones y descripciones de acciones cotidianas. DBA 2, 5, 7, 8.",
+    title: "Español",
+    desc: "Lectura, escritura, gramática y comprensión de textos con desafíos interactivos.",
     hue: "red",
   },
   {
-    icon: PenLine,
+    icon: Globe,
     color: "text-[#FFC800]",
     bg: "bg-[#FFF4CC]",
     border: "border-[#FFC800]",
-    title: "Writing",
-    desc: "Textos cortos sobre experiencias, intereses y temas del entorno. DBA 4.",
+    title: "Sociales",
+    desc: "Historia, geografía y cultura ciudadana a través de aventuras gamificadas.",
     hue: "yellow",
   },
 ];
@@ -43,10 +43,10 @@ export const Features = () => (
   <section id="features" className="container py-20">
     <div className="text-center max-w-2xl mx-auto mb-12">
       <h2 className="text-3xl md:text-4xl font-extrabold text-[#1A1A2E]">
-        Las 4 habilidades del ingl&eacute;s
+        Aprende con juegos únicos
       </h2>
       <p className="text-gray-500 mt-3 text-lg">
-        Cada mini-juego trabaja un DBA de Ingl&eacute;s grado 9&deg; con una habilidad comunicativa espec&iacute;fica.
+        Cada mini-juego trabaja un DBA de una materia diferente con un formato único y divertido.
       </p>
     </div>
     <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">

@@ -6,7 +6,7 @@ export const SiteFooter = () => (
       <div className="md:col-span-2">
         <Logo />
         <p className="text-sm text-gray-400 mt-3 max-w-md leading-relaxed">
-          SaberPlay es una plataforma educativa gamificada alineada con los Derechos Básicos de Aprendizaje (DBA) del Ministerio de Educación de Colombia para Inglés grado 9°.
+          SaberPlay es una plataforma educativa gamificada alineada con los Derechos Básicos de Aprendizaje (DBA) del Ministerio de Educación de Colombia para todas las materias y grados.
         </p>
       </div>
       <div className="text-sm">
@@ -28,7 +28,7 @@ export const SiteFooter = () => (
       </div>
     </div>
     <div className="border-t border-gray-800 py-5 text-center text-xs text-gray-500">
-      &copy; {new Date().getFullYear()} SaberPlay &mdash; Hecho con dedicación para la educación colombiana
+      © {new Date().getFullYear()} SaberPlay — Hecho con dedicación para la educación colombiana
     </div>
   </footer>
 );
