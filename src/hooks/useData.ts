@@ -77,14 +77,20 @@ export function useLogros(estudianteId?: string) {
   const [obtenidos, setObtenidos] = useState<LogroEstudiante[]>([]);
 
   useEffect(() => {
-    supabase.from("logros").select("*").then(({ data: d }) => setLogros((d ?? []) as Logro[]));
+    let cancelled = false;
+    supabase.from("logros").select("*").then(({ data: d }) => {
+      if (!cancelled) setLogros((d ?? []) as Logro[]);
+    });
     if (estudianteId) {
       supabase
         .from("logros_estudiante")
         .select("*, logro:logros(*)")
         .eq("estudiante_id", estudianteId)
-        .then(({ data: d }) => setObtenidos((d ?? []) as unknown as LogroEstudiante[]));
+        .then(({ data: d }) => {
+          if (!cancelled) setObtenidos((d ?? []) as unknown as LogroEstudiante[]);
+        });
     }
+    return () => { cancelled = true; };
   }, [estudianteId]);
 
   return { logros, obtenidos };
@@ -101,7 +107,7 @@ export function useEstudiantesCurso(cursoId?: string) {
       .select("estudiante_id, profiles:estudiante_id(full_name, grade)")
       .eq("curso_id", cursoId)
       .then(({ data: d }) => {
-        const mapped = (d ?? []).map((r: any) => ({
+        const mapped = (d ?? []).map((r: { estudiante_id: string; profiles: { full_name: string; grade: string } | null }) => ({
           id: r.estudiante_id,
           full_name: r.profiles?.full_name || "Desconocido",
           grade: r.profiles?.grade || "",
@@ -152,7 +158,7 @@ export async function checkAndAwardLogros(estudianteId: string) {
     .select("logro_id")
     .eq("estudiante_id", estudianteId);
 
-  const existingIds = new Set((existingLogros ?? []).map((l: any) => l.logro_id));
+  const existingIds = new Set((existingLogros ?? []).map((l: { logro_id: string }) => l.logro_id));
 
   const { data: allLogros } = await supabase.from("logros").select("*");
 
@@ -177,7 +183,7 @@ export async function generarJuegoParaEstudiante(
   actividadId: string,
   estudianteId: string,
   tipo: GameType,
-  preguntas: any[],
+  preguntas: unknown[],
 ) {
   const { data: existing } = await supabase
     .from("juegos_generados")
@@ -194,7 +200,7 @@ export async function generarJuegoParaEstudiante(
       actividad_id: actividadId,
       estudiante_id: estudianteId,
       tipo,
-      preguntas: preguntas as any,
+      preguntas: preguntas,
     })
     .select()
     .single();

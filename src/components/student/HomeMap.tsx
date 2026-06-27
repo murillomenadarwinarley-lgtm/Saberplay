@@ -61,7 +61,7 @@ export const HomeMap = ({ materias, juegos, grado }: HomeMapProps) => {
   });
 
   return (
-    <div className="fixed inset-0 overflow-y-auto" style={{ paddingTop: "80px", paddingBottom: "90px" }}>
+    <div className="relative overflow-y-auto" style={{ paddingTop: "80px", paddingBottom: "90px" }}>
       <div className="absolute inset-0 bg-gradient-to-b from-[#0a0a1a] via-[#0f0f2a] to-[#050510]">
         <div className="absolute top-20 left-10 w-64 h-64 bg-[#1CB0F6]/5 rounded-full blur-3xl" />
         <div className="absolute bottom-40 right-10 w-96 h-96 bg-[#58CC02]/5 rounded-full blur-3xl" />

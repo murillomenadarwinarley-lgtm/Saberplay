@@ -1,42 +1,44 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Trophy, Zap } from "lucide-react";
+import { Sparkles, Trophy } from "lucide-react";
 import mascot from "@/assets/mascot-jaguar.png";
 
 export const Hero = () => (
-  <section className="relative overflow-hidden bg-gradient-to-b from-[#D4F0FD] to-white pb-16 md:pb-24">
-    <div className="container pt-12 md:pt-20 grid md:grid-cols-2 gap-10 items-center">
+  <section className="relative overflow-hidden bg-gradient-sky">
+    <div className="container py-16 md:py-24 grid md:grid-cols-2 gap-10 items-center">
       <div className="animate-fade-in-up">
-        <div className="inline-flex items-center gap-2 bg-[#E5F5D6] text-[#3F9E00] border-2 border-[#58CC02] rounded-full px-4 py-1.5 text-xs font-bold mb-5">
-          <Sparkles className="h-3.5 w-3.5 text-[#58CC02]" />
-          Todas las materias · Grados 1° a 11° · Colombia
+        <div className="inline-flex items-center gap-2 bg-secondary/30 text-secondary-foreground border-2 border-secondary rounded-full px-4 py-1.5 text-xs font-bold mb-5">
+          <Sparkles className="h-3.5 w-3.5" />
+          Inglés · Grado 9° · DBA del MEN (A2.2 → Pre-B1)
         </div>
-        <h1 className="text-4xl md:text-6xl font-extrabold leading-[1.05] tracking-tight text-[#1A1A2E]">
-          Aprende <span className="text-[#58CC02]">jugando</span>,<br />
-          domina tus <span className="text-[#1CB0F6]">materias</span>.
+        <h1 className="text-4xl md:text-6xl font-extrabold leading-[1.05] tracking-tight">
+          Learning is <span className="text-primary">playing</span>,<br />
+          teaching is <span className="text-accent">guiding</span>.
         </h1>
-        <p className="mt-5 text-lg text-gray-500 max-w-lg leading-relaxed">
-          SaberPlay convierte cada DBA en un mini-juego divertido para todas las materias.
-          Matemáticas, Ciencias, Español, Sociales, Inglés y más, con tu mascota <strong>Saberito</strong> el jaguar.
+        <p className="mt-5 text-lg text-muted-foreground max-w-lg">
+          SaberPlay convierte cada DBA de Inglés de grado 9° en un mini-juego. Tus estudiantes
+          practican reading, listening, writing y speaking, y tú recibes guías de refuerzo
+          personalizadas.
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
-          <Button asChild size="xl" className="bg-[#58CC02] hover:bg-[#3F9E00] text-white font-extrabold text-lg px-8 py-6 shadow-[0_6px_0_0_#3F9E00] active:translate-y-1.5 active:shadow-none transition-all rounded-2xl">
-            <Link to="/auth"><Trophy className="h-6 w-6" /> Comenzar ahora</Link>
+          <Button asChild size="xl" variant="hero">
+            <Link to="/auth"><Trophy className="h-5 w-5" /> Comenzar gratis</Link>
           </Button>
-          <Button asChild size="xl" variant="outline" className="border-2 border-gray-200 text-gray-700 font-bold px-8 py-6 rounded-2xl hover:border-[#58CC02] hover:text-[#58CC02] hover:bg-[#E5F5D6]">
-            <a href="#features">Conocer más</a>
+          <Button asChild size="xl" variant="outline">
+            <a href="#features">Ver cómo funciona</a>
           </Button>
         </div>
-        <div className="mt-8 flex items-center gap-6 text-sm text-gray-400">
-          <div><span className="font-extrabold text-[#1A1A2E] text-xl">Todas</span> las materias</div>
-          <div className="h-8 w-px bg-gray-200" />
-          <div><span className="font-extrabold text-[#1A1A2E] text-xl">Grados 1°</span> a 11°</div>
-          <div className="h-8 w-px bg-gray-200" />
-          <div><span className="font-extrabold text-[#1A1A2E] text-xl">DBA</span> del MEN</div>
+        <div className="mt-8 flex items-center gap-6 text-sm text-muted-foreground">
+          <div><span className="font-extrabold text-foreground text-xl">8</span> DBA oficiales</div>
+          <div className="h-8 w-px bg-border" />
+          <div><span className="font-extrabold text-foreground text-xl">9°</span> Noveno grado</div>
+          <div className="h-8 w-px bg-border" />
+          <div><span className="font-extrabold text-foreground text-xl">A2.2</span> Pre-B1</div>
         </div>
       </div>
+
       <div className="relative flex justify-center">
-        <div className="absolute inset-0 bg-[#58CC02] opacity-10 blur-3xl rounded-full" />
+        <div className="absolute inset-0 bg-gradient-hero opacity-20 blur-3xl rounded-full" />
         <div className="relative animate-float">
           <img
             src={mascot}
@@ -45,13 +47,13 @@ export const Hero = () => (
             height={520}
             className="w-72 md:w-96 drop-shadow-2xl"
           />
-          <div className="absolute -top-2 -right-2 md:top-4 md:right-0 bg-white rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.08)] border-2 border-gray-100 px-4 py-2 animate-bounce-in">
-            <div className="text-xs text-gray-400">Nivel</div>
-            <div className="text-2xl font-extrabold text-[#58CC02]">12 <Trophy className="inline h-5 w-5 text-[#FFC800]" /></div>
+          <div className="absolute -top-2 -right-2 md:top-4 md:right-0 bg-card rounded-2xl shadow-soft border-2 border-border px-4 py-2 animate-pop-in">
+            <div className="text-xs text-muted-foreground">Nivel</div>
+            <div className="text-2xl font-extrabold text-primary">12 ⭐</div>
           </div>
-          <div className="absolute -bottom-2 -left-4 md:bottom-8 md:-left-8 bg-white rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.08)] border-2 border-gray-100 px-4 py-2 animate-bounce-in" style={{ animationDelay: "0.2s" }}>
-            <div className="text-xs text-gray-400">Racha</div>
-            <div className="text-2xl font-extrabold text-[#FF4B4B]"><Zap className="inline h-5 w-5 text-[#FFC800]" /> 7 días</div>
+          <div className="absolute -bottom-2 -left-4 md:bottom-8 md:-left-8 bg-card rounded-2xl shadow-soft border-2 border-border px-4 py-2 animate-pop-in" style={{ animationDelay: "0.2s" }}>
+            <div className="text-xs text-muted-foreground">Racha</div>
+            <div className="text-2xl font-extrabold text-accent">🔥 7 días</div>
           </div>
         </div>
       </div>

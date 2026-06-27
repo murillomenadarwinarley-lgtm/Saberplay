@@ -4,7 +4,6 @@ import { Hero } from "@/components/site/Hero";
 import { Features } from "@/components/site/Features";
 import { HowItWorks } from "@/components/site/HowItWorks";
 import { Roles } from "@/components/site/Roles";
-import { Testimonials } from "@/components/site/Testimonials";
 
 const Index = () => {
   return (
@@ -14,7 +13,6 @@ const Index = () => {
         <Hero />
         <Features />
         <HowItWorks />
-        <Testimonials />
         <Roles />
       </main>
       <SiteFooter />

@@ -1,116 +1,90 @@
-import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { AppShell, NavItem } from "@/components/app/AppShell";
-import { Home, Gamepad2, Trophy, Target, Star, Zap, Share2, Copy, RefreshCw } from "lucide-react";
+import { Home, Gamepad2, Trophy, Target, TrendingUp, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const nav: NavItem[] = [
   { to: "/app/student", label: "Inicio", icon: Home },
-  { to: "/app/student/play", label: "Jugar", icon: Gamepad2 },
-  { to: "/app/student/progress", label: "Progreso", icon: Target },
+  { to: "/app/student/games", label: "Juegos", icon: Gamepad2 },
+  { to: "/app/student/progress", label: "Mi progreso", icon: Target },
   { to: "/app/student/rewards", label: "Logros", icon: Trophy },
 ];
 
-interface ResultState {
+interface BackendResult {
+  resultId: string;
   score: number;
   total: number;
   percentage: number;
-  stars: number;
-  materia: string;
-  tipo: string;
+  byDba: Record<string, { ok: number; total: number; accuracy: number }>;
+  strengths: string[];
+  weaknesses: string[];
 }
 
 const Results = () => {
-  const { state } = useLocation() as { state: ResultState | null };
-  const navigate = useNavigate();
-  const [copied, setCopied] = useState(false);
-
-  if (!state) {
-    return (
-      <AppShell nav={nav} roleLabel="Estudiante" roleColor="duo" userName="">
-        <div className="max-w-3xl mx-auto text-center py-20 space-y-4 animate-fade-in-up">
-          <h2 className="text-2xl font-extrabold text-[#1A1A2E]">No hay resultados</h2>
-          <p className="text-gray-500">Completa un juego para ver tus resultados.</p>
-          <Button onClick={() => navigate("/app/student")} className="bg-[#58CC02] hover:bg-[#3F9E00] shadow-[0_4px_0_0_#3F9E00] active:translate-y-1 active:shadow-none">
-            Volver al dashboard
-          </Button>
-        </div>
-      </AppShell>
-    );
-  }
-
-  const { score, total, percentage, stars, materia, tipo } = state;
-  const xpGained = score * 15;
-
-  const handleShare = async () => {
-    const text = `🎯 ${materia} - ¡Obtuve ${score}/${total} (${percentage}%) en SaberPlay! ${"⭐".repeat(stars)} +${xpGained} XP 🚀`;
-    if (navigator.share) {
-      try { await navigator.share({ title: "SaberPlay", text }); } catch {}
-    } else {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
+  const { state } = useLocation() as { state: BackendResult | null };
+  const score = state?.score ?? 0;
+  const total = state?.total ?? 0;
+  const byDba = state?.byDba ?? {};
+  const strengths = (state?.strengths ?? []).map((dba) => [dba, byDba[dba] ?? { ok: 0, total: 0, accuracy: 0 }] as const);
+  const weaknesses = (state?.weaknesses ?? []).map((dba) => [dba, byDba[dba] ?? { ok: 0, total: 0, accuracy: 0 }] as const);
 
   return (
-    <AppShell nav={nav} roleLabel="Estudiante" roleColor="duo" userName="">
-      <div className="max-w-3xl mx-auto space-y-6 animate-fade-in-up text-center">
-        <div className={`rounded-3xl p-8 shadow-[0_6px_0_0] ${
-          percentage >= 70
-            ? "bg-gradient-to-r from-[#FFC800] to-[#FFD633] text-[#3C3C3C] shadow-[#D4A300]"
-            : percentage >= 40
-              ? "bg-gradient-to-r from-[#1CB0F6] to-[#4DC4F9] text-white shadow-[#0D8EC4]"
-              : "bg-gradient-to-r from-[#FF4B4B] to-[#FF7373] text-white shadow-[#CC1F1F]"
-        }`}>
-          <div className="text-6xl mb-3 animate-bounce-in">
-            {percentage >= 90 ? "🏆" : percentage >= 70 ? "🎉" : percentage >= 40 ? "👍" : "💪"}
-          </div>
-          <h1 className="text-3xl md:text-4xl font-extrabold">
-            {percentage >= 90 ? "¡Increíble!" : percentage >= 70 ? "¡Buen trabajo!" : percentage >= 40 ? "¡Vamos!" : "Sigue practicando"}
-          </h1>
-
-          <div className="flex items-center justify-center gap-1 mt-4">
-            {materia && <span className="text-3xl">{materia.includes("Ingl") ? "🇬🇧" : materia.includes("Mate") ? "🔢" : materia.includes("Leng") ? "📖" : materia.includes("Cien") ? "🔬" : "📚"}</span>}
-            <span className="text-lg font-bold opacity-80">{materia}</span>
-          </div>
-
-          <div className="mt-6 flex items-center justify-center gap-2">
-            {[1, 2, 3].map((s) => (
-              <Star key={s} className={`h-10 w-10 md:h-14 md:w-14 animate-bounce-in ${
-                s <= stars ? "text-[#FFC800] fill-[#FFC800] drop-shadow-[0_2px_4px_rgba(255,200,0,0.4)]" : "text-white/30"
-              }`} style={{ animationDelay: `${s * 0.15}s` }} />
-            ))}
-          </div>
-
-          <div className="mt-4">
-            <span className="text-6xl font-extrabold">{score}</span>
-            <span className="text-3xl font-bold opacity-70">/{total}</span>
-          </div>
-          <div className="mt-2 opacity-80 font-bold">({percentage}%)</div>
-
-          <div className="mt-6 flex items-center justify-center gap-6 text-sm font-bold">
-            <span className="flex items-center gap-1"><Zap className="h-4 w-4" /> +{xpGained} XP</span>
-            <span className="text-xs opacity-70">{tipo === "quiz" ? "Opción múltiple" : tipo === "flashcards" ? "Flashcards" : tipo === "dragdrop" ? "Arrastrar" : tipo === "fillblank" ? "Completar" : tipo === "orderwords" ? "Ordenar" : tipo === "matchcolumns" ? "Relacionar" : tipo === "truefalse" ? "V/F" : tipo}</span>
+    <AppShell nav={nav} roleLabel="Estudiante" roleColor="primary" userName="Sofía R.">
+      <div className="max-w-3xl mx-auto animate-fade-in-up space-y-6">
+        <div className="bg-gradient-sun rounded-3xl p-8 text-center shadow-soft">
+          <div className="text-6xl mb-3">🎉</div>
+          <h1 className="text-3xl md:text-4xl font-extrabold text-secondary-foreground">¡Buen trabajo!</h1>
+          <div className="text-secondary-foreground/80 mt-2">Obtuviste</div>
+          <div className="text-6xl font-extrabold text-secondary-foreground mt-1">{score}/{total}</div>
+          <div className="mt-4 inline-flex gap-4 text-sm font-bold text-secondary-foreground">
+            <span>+{score * 10} ⭐</span>
+            <span>+{score * 5} XP</span>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-3 justify-center">
-          <Button
-            onClick={handleShare}
-            variant="outline"
-            size="lg"
-            className="border-2 border-gray-200 font-bold rounded-2xl hover:border-[#58CC02] hover:text-[#58CC02]"
-          >
-            {copied ? <><Copy className="h-5 w-5 mr-2" /> ¡Copiado!</> : <><Share2 className="h-5 w-5 mr-2" /> Compartir</>}
-          </Button>
-          <Button
-            onClick={() => navigate("/app/student")}
-            size="lg"
-            className="bg-[#58CC02] hover:bg-[#3F9E00] shadow-[0_4px_0_0_#3F9E00] active:translate-y-1 active:shadow-none rounded-2xl font-bold"
-          >
-            Volver al inicio
-          </Button>
+        <div className="grid md:grid-cols-2 gap-5">
+          <div className="bg-card rounded-3xl p-6 border-2 border-border shadow-chunky">
+            <div className="flex items-center gap-2 mb-3">
+              <TrendingUp className="h-5 w-5 text-primary" />
+              <h2 className="font-extrabold">Tus fortalezas</h2>
+            </div>
+            {strengths.length === 0 && <p className="text-sm text-muted-foreground">Sigue practicando para construir fortalezas.</p>}
+            <ul className="space-y-2">
+              {strengths.map(([dba, v]) => (
+                <li key={dba} className="flex items-center justify-between bg-primary/10 rounded-xl px-3 py-2 text-sm">
+                  <span className="font-semibold">{dba}</span>
+                  <span className="text-primary font-bold">{v.ok}/{v.total}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="bg-card rounded-3xl p-6 border-2 border-border shadow-chunky">
+            <div className="flex items-center gap-2 mb-3">
+              <AlertCircle className="h-5 w-5 text-accent" />
+              <h2 className="font-extrabold">A reforzar</h2>
+            </div>
+            {weaknesses.length === 0 && <p className="text-sm text-muted-foreground">¡Excelente! Sin debilidades detectadas.</p>}
+            <ul className="space-y-2">
+              {weaknesses.map(([dba, v]) => (
+                <li key={dba} className="flex items-center justify-between bg-accent/10 rounded-xl px-3 py-2 text-sm">
+                  <span className="font-semibold">{dba}</span>
+                  <span className="text-accent font-bold">{v.ok}/{v.total}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <div className="bg-info/10 border-2 border-info/30 rounded-3xl p-6">
+          <h3 className="font-extrabold text-info">📨 Tu docente recibió tu reporte</h3>
+          <p className="text-sm text-muted-foreground mt-1">
+            Andrea verá una guía personalizada para acompañarte en los DBA que necesitan refuerzo.
+          </p>
+        </div>
+
+        <div className="flex gap-3 justify-center">
+          <Button asChild variant="outline" size="lg"><Link to="/app/student">Volver al inicio</Link></Button>
+          <Button asChild size="lg"><Link to="/app/student/play">Otra ronda</Link></Button>
         </div>
       </div>
     </AppShell>

@@ -52,22 +52,25 @@ export const GameHost = ({ preguntas, tipo, onComplete }: Props) => {
     setLastCorrect(correct);
     setShowFeedback(true);
 
+    const newHearts = correct ? hearts : Math.max(0, hearts - 1);
+
     if (correct) {
       setStreak((s) => s + 1);
       setConfetti(Array.from({ length: 8 }).map((_, i) => ({ id: i, x: Math.random() * 80 + 10, delay: Math.random() * 0.5 })));
       setTimeout(() => setConfetti([]), 1200);
     } else {
-      setHearts((h) => Math.max(0, h - 1));
+      setHearts(newHearts);
     }
 
     const newAnswers = [...answers, correct];
     setAnswers(newAnswers);
 
     const isLast = idx === preguntas.length - 1;
+    const gameOver = newHearts <= 0;
 
     setTimeout(() => {
-      if (isLast || hearts <= 1) {
-        if (hearts <= 1 && !correct) {
+      if (isLast || gameOver) {
+        if (gameOver && !correct) {
           setTimeout(() => onComplete(
             newAnswers.filter(Boolean).length,
             preguntas.length,

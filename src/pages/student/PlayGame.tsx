@@ -1,177 +1,196 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { AppShell, NavItem } from "@/components/app/AppShell";
-import { Home, Gamepad2, Trophy, Target, Loader2, ArrowLeft } from "lucide-react";
+import { Home, Gamepad2, Trophy, Target, Check, X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { GameHost, FlashcardsReview } from "@/components/games/GameHost";
+import { Progress } from "@/components/ui/progress";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { saveGameResult, checkAndAwardLogros } from "@/hooks/useData";
-import type { JuegoGenerado, PreguntaJuego, GameType } from "@/lib/types";
 
 const nav: NavItem[] = [
   { to: "/app/student", label: "Inicio", icon: Home },
-  { to: "/app/student/play", label: "Jugar", icon: Gamepad2 },
-  { to: "/app/student/progress", label: "Progreso", icon: Target },
+  { to: "/app/student/games", label: "Juegos", icon: Gamepad2 },
+  { to: "/app/student/progress", label: "Mi progreso", icon: Target },
   { to: "/app/student/rewards", label: "Logros", icon: Trophy },
 ];
 
+interface Question {
+  id: string;
+  dba: string;
+  competency: string;
+  question: string;
+  options: string[];
+  correct_index: number;
+}
+
+interface Answer {
+  dba: string;
+  competency: string;
+  questionId: string;
+  selectedIndex: number;
+  correct: boolean;
+  timeMs: number;
+}
+
 const PlayGame = () => {
   const { user } = useAuth();
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [loadingQ, setLoadingQ] = useState(true);
+  const [idx, setIdx] = useState(0);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [answers, setAnswers] = useState<Answer[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [startedAt, setStartedAt] = useState<number>(Date.now());
+  const [questionStart, setQuestionStart] = useState<number>(Date.now());
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const juegoId = params.get("juego");
-
-  const [juego, setJuego] = useState<JuegoGenerado | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [startedAt] = useState(Date.now());
-  const [gamePhase, setGamePhase] = useState<"playing" | "flashcards" | "done">("playing");
-  const [finalScore, setFinalScore] = useState(0);
-  const [finalTotal, setFinalTotal] = useState(0);
 
   useEffect(() => {
-    if (!juegoId || !user) {
-      loadLatestGame();
-    } else {
-      loadGame(juegoId);
-    }
-  }, [juegoId, user]);
-
-  const loadLatestGame = async () => {
-    if (!user) { setLoading(false); return; }
-    const { data } = await supabase
-      .from("juegos_generados")
-      .select("*, actividad:actividades(*, materia:materias(*))")
-      .eq("estudiante_id", user.id)
-      .eq("completado", false)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .single();
-    if (data) {
-      setJuego(data as unknown as JuegoGenerado);
-    }
-    setLoading(false);
-  };
-
-  const loadGame = async (id: string) => {
-    const { data } = await supabase
-      .from("juegos_generados")
-      .select("*, actividad:actividades(*, materia:materias(*))")
-      .eq("id", id)
-      .single();
-    if (data) {
-      setJuego(data as unknown as JuegoGenerado);
-    }
-    setLoading(false);
-  };
-
-  const handleComplete = async (score: number, total: number, _answers: boolean[]) => {
-    setFinalScore(score);
-    setFinalTotal(total);
-
-    if (juego && user) {
-      const tiempo = Math.round((Date.now() - startedAt) / 1000);
-
-      const preguntas = juego.preguntas as PreguntaJuego[];
-      const hasFlashcards = preguntas.some((p) => p.tipo === "flashcards");
-
-      if (hasFlashcards) {
-        setGamePhase("flashcards");
+    (async () => {
+      let grade = "9";
+      if (user?.id) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("grade")
+          .eq("id", user.id)
+          .maybeSingle();
+        if (profile?.grade) {
+          grade = profile.grade.replace("°", "");
+        }
+      }
+      const { data, error } = await supabase
+        .from("questions")
+        .select("id, dba, competency, question, options, correct_index")
+        .eq("active", true)
+        .eq("grade", grade)
+        .limit(8);
+      if (error) {
+        toast.error("No se pudieron cargar las preguntas");
+        setLoadingQ(false);
         return;
       }
+      const mapped: Question[] = (data ?? []).map((q) => ({
+        id: q.id,
+        dba: q.dba,
+        competency: q.competency,
+        question: q.question,
+        options: q.options as string[],
+        correct_index: q.correct_index,
+      }));
+      setQuestions(mapped);
+      setLoadingQ(false);
+      setStartedAt(Date.now());
+      setQuestionStart(Date.now());
+    })();
+  }, [user?.id]);
 
-      await saveGameResult(juego.id, user.id, score, total, tiempo);
-      await checkAndAwardLogros(user.id);
-      setGamePhase("done");
-    }
-  };
-
-  const handleFlashcardsComplete = async () => {
-    if (juego && user) {
-      const tiempo = Math.round((Date.now() - startedAt) / 1000);
-      await saveGameResult(juego.id, user.id, finalScore, finalTotal, tiempo);
-      await checkAndAwardLogros(user.id);
-    }
-    setGamePhase("done");
-  };
-
-  if (loading) {
+  if (loadingQ) {
     return (
-      <AppShell nav={nav} roleLabel="Estudiante" roleColor="duo" userName="">
+      <AppShell nav={nav} roleLabel="Estudiante" roleColor="primary" userName="">
         <div className="flex items-center justify-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-[#58CC02]" />
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
       </AppShell>
     );
   }
 
-  if (!juego) {
+  if (questions.length === 0) {
     return (
-      <AppShell nav={nav} roleLabel="Estudiante" roleColor="duo" userName="">
-        <div className="text-center py-20 space-y-4">
-          <p className="text-gray-500 text-lg">No hay juegos pendientes.</p>
-          <Button onClick={() => navigate("/app/student")} className="bg-[#58CC02] hover:bg-[#3F9E00] shadow-[0_4px_0_0_#3F9E00] active:translate-y-1 active:shadow-none">
-            Volver al inicio
-          </Button>
-        </div>
+      <AppShell nav={nav} roleLabel="Estudiante" roleColor="primary" userName="">
+        <p className="text-center py-20 text-muted-foreground">No hay preguntas disponibles.</p>
       </AppShell>
     );
   }
 
-  const preguntas = juego.preguntas as PreguntaJuego[];
-  const actividad = juego.actividad;
-  const materia = actividad?.materia;
+  const q = questions[idx];
+  const isLast = idx === questions.length - 1;
 
-  if (gamePhase === "done") {
-    const pct = finalTotal > 0 ? Math.round((finalScore / finalTotal) * 100) : 0;
-    const stars = pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 40 ? 1 : 0;
-    navigate("/app/student/results", {
-      state: {
-        score: finalScore,
-        total: finalTotal,
-        percentage: pct,
-        stars,
-        materia: materia?.nombre || "",
-        tipo: juego.tipo,
-      },
-    });
-    return null;
-  }
+  const check = async () => {
+    if (selected === null) return;
+    const correct = selected === q.correct_index;
+    const newAnswer: Answer = {
+      dba: q.dba,
+      competency: q.competency,
+      questionId: q.id,
+      selectedIndex: selected,
+      correct,
+      timeMs: Date.now() - questionStart,
+    };
+    const allAnswers = [...answers, newAnswer];
+    setAnswers(allAnswers);
+    if (correct) toast.success("Great job! +10 ⭐");
+    else toast.error("Almost! Let's review this DBA");
 
-  if (gamePhase === "flashcards") {
-    return (
-      <AppShell nav={nav} roleLabel="Estudiante" roleColor="duo" userName="">
-        <div className="max-w-2xl mx-auto">
-          <button onClick={() => setGamePhase("done")} className="flex items-center gap-2 text-sm font-bold text-gray-500 mb-6 hover:text-[#58CC02]">
-            <ArrowLeft className="h-4 w-4" /> Saltar repaso
-          </button>
-          <h2 className="text-xl font-extrabold text-[#1A1A2E] mb-6 text-center">Repaso con flashcards</h2>
-          <FlashcardsReview preguntas={preguntas} onComplete={handleFlashcardsComplete} />
-        </div>
-      </AppShell>
-    );
-  }
+    if (!isLast) {
+      setTimeout(() => {
+        setIdx((i) => i + 1);
+        setSelected(null);
+        setQuestionStart(Date.now());
+      }, 800);
+      return;
+    }
+
+    // Última pregunta → enviar al backend
+    setSubmitting(true);
+    try {
+      const durationSeconds = Math.round((Date.now() - startedAt) / 1000);
+      const { data, error } = await supabase.functions.invoke("analizar-resultados", {
+        body: { answers: allAnswers, durationSeconds },
+      });
+      if (error) throw error;
+      navigate("/app/student/results", { state: data });
+    } catch (e) {
+      toast.error("No se pudo guardar el resultado");
+      setSubmitting(false);
+    }
+  };
 
   return (
-    <AppShell nav={nav} roleLabel="Estudiante" roleColor="duo" userName="">
-      <div className="max-w-2xl mx-auto">
-        {materia && (
-          <div className="flex items-center gap-2 mb-4">
-            <span className="text-lg">{materia.icono}</span>
-            <span className="text-sm font-bold text-gray-500">{materia.nombre} &middot; {juego.tipo === "quiz" ? "Quiz" :
-              juego.tipo === "flashcards" ? "Flashcards" :
-              juego.tipo === "dragdrop" ? "Arrastrar" :
-              juego.tipo === "fillblank" ? "Completar" :
-              juego.tipo === "orderwords" ? "Ordenar" :
-              juego.tipo === "matchcolumns" ? "Relacionar" :
-              juego.tipo === "truefalse" ? "V/F" : juego.tipo}</span>
-          </div>
-        )}
-        <GameHost
-          preguntas={preguntas}
-          tipo={juego.tipo as GameType}
-          onComplete={handleComplete}
-        />
+    <AppShell nav={nav} roleLabel="Estudiante" roleColor="primary" userName="">
+      <div className="max-w-2xl mx-auto animate-fade-in-up">
+        <div className="flex items-center gap-3 mb-2">
+          <Progress value={(idx / questions.length) * 100} className="h-3 flex-1" />
+          <span className="text-sm font-bold text-muted-foreground">{idx + 1}/{questions.length}</span>
+        </div>
+        <div className="text-xs font-bold text-primary mt-3">{q.dba} · {q.competency}</div>
+        <h1 className="text-2xl md:text-3xl font-extrabold mt-2">{q.question}</h1>
+
+        <div className="mt-6 space-y-3">
+          {q.options.map((opt, i) => {
+            const isSel = selected === i;
+            const showResult = answers.length > idx;
+            const isCorrect = i === q.correct_index;
+            return (
+              <button
+                key={i}
+                disabled={showResult || submitting}
+                onClick={() => setSelected(i)}
+                className={cn(
+                  "w-full text-left px-5 py-4 rounded-2xl border-2 font-semibold transition-bounce flex items-center gap-3",
+                  showResult && isCorrect && "border-primary bg-primary/10 text-primary",
+                  showResult && isSel && !isCorrect && "border-destructive bg-destructive/10 text-destructive",
+                  !showResult && isSel && "border-primary bg-primary/10 -translate-y-0.5 shadow-chunky-primary",
+                  !showResult && !isSel && "border-border bg-card hover:border-primary/50",
+                )}
+              >
+                <span className={cn(
+                  "h-7 w-7 rounded-lg border-2 flex items-center justify-center text-xs font-extrabold",
+                  isSel ? "border-current" : "border-border text-muted-foreground"
+                )}>
+                  {String.fromCharCode(65 + i)}
+                </span>
+                <span className="flex-1">{opt}</span>
+                {showResult && isCorrect && <Check className="h-5 w-5" />}
+                {showResult && isSel && !isCorrect && <X className="h-5 w-5" />}
+              </button>
+            );
+          })}
+        </div>
+
+        <Button onClick={check} disabled={selected === null || submitting} size="xl" className="w-full mt-6">
+          {submitting ? <><Loader2 className="h-5 w-5 animate-spin mr-2" />Calculando…</> : isLast ? "Ver resultados" : "Comprobar"}
+        </Button>
       </div>
     </AppShell>
   );
