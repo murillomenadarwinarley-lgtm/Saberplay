@@ -19,6 +19,11 @@ const roles: { id: AppRole; label: string; icon: typeof GraduationCap }[] = [
 
 const grades = ["1°", "2°", "3°", "4°", "5°", "6°", "7°", "8°", "9°", "10°", "11°"];
 
+const subjectOptions = [
+  "Matemáticas", "Ciencias", "Español", "Sociales",
+  "Inglés", "Educación Física", "Artes", "Tecnología",
+];
+
 const loginSchema = z.object({
   email: z.string().trim().email("Correo inválido").max(255),
   password: z.string().min(6, "Mínimo 6 caracteres").max(72),
@@ -28,6 +33,8 @@ const registerSchema = loginSchema.extend({
   full_name: z.string().trim().min(2, "Mínimo 2 caracteres").max(100),
   grade: z.string().trim().max(20).optional(),
   institution: z.string().trim().max(150).optional(),
+  child_name: z.string().trim().max(100).optional(),
+  subjects: z.array(z.string()).optional(),
 });
 
 const Auth = () => {
@@ -42,7 +49,9 @@ const Auth = () => {
     full_name: "",
     grade: "9°",
     institution: "",
+    child_name: "",
   });
+  const [subjects, setSubjects] = useState<string[]>([]);
 
   useEffect(() => {
     if (!loading && user && role) {
@@ -52,6 +61,12 @@ const Auth = () => {
 
   const update = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  const toggleSubject = (s: string) => {
+    setSubjects((prev) =>
+      prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]
+    );
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,7 +87,8 @@ const Auth = () => {
         }
         toast.success("¡Bienvenido de nuevo!");
       } else {
-        const parsed = registerSchema.safeParse({ ...form, full_name: form.full_name });
+        const payload = { ...form, full_name: form.full_name, subjects };
+        const parsed = registerSchema.safeParse(payload);
         if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
         const { error } = await supabase.auth.signUp({
           email: parsed.data.email,
@@ -83,6 +99,8 @@ const Auth = () => {
               full_name: parsed.data.full_name,
               grade: parsed.data.grade,
               institution: parsed.data.institution,
+              child_name: parsed.data.child_name,
+              subjects: parsed.data.subjects,
               role: selectedRole,
             },
           },
@@ -151,20 +169,78 @@ const Auth = () => {
                   <Input id="full_name" value={form.full_name} onChange={update("full_name")}
                     placeholder="María Gómez" required maxLength={100} className="h-12 rounded-xl mt-1 border-2 border-gray-200" />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label htmlFor="grade" className="text-sm font-bold text-gray-500">Grado</Label>
-                    <select id="grade" value={form.grade} onChange={update("grade")}
-                      className="w-full h-12 rounded-xl border-2 border-gray-200 px-3 font-semibold mt-1">
-                      {grades.map((g) => <option key={g} value={g}>{g}</option>)}
-                    </select>
+
+                {selectedRole === "student" && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label htmlFor="grade" className="text-sm font-bold text-gray-500">Grado</Label>
+                      <select id="grade" value={form.grade} onChange={update("grade")}
+                        className="w-full h-12 rounded-xl border-2 border-gray-200 px-3 font-semibold mt-1">
+                        {grades.map((g) => <option key={g} value={g}>{g}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <Label htmlFor="institution" className="text-sm font-bold text-gray-500">Institución</Label>
+                      <Input id="institution" value={form.institution} onChange={update("institution")}
+                        placeholder="Nombre del colegio" maxLength={150} className="h-12 rounded-xl mt-1 border-2 border-gray-200" />
+                    </div>
                   </div>
+                )}
+
+                {selectedRole === "teacher" && (
+                  <div className="space-y-3">
+                    <div>
+                      <Label className="text-sm font-bold text-gray-500">Materias que enseña</Label>
+                      <div className="grid grid-cols-2 gap-2 mt-1">
+                        {subjectOptions.map((s) => {
+                          const selected = subjects.includes(s);
+                          return (
+                            <button
+                              key={s}
+                              type="button"
+                              onClick={() => toggleSubject(s)}
+                              className={`text-sm font-semibold py-2 px-3 rounded-xl border-2 text-left transition-all ${
+                                selected
+                                  ? "border-[#58CC02] bg-[#E5F5D6] text-[#3F9E00]"
+                                  : "border-gray-200 bg-gray-50 text-gray-500 hover:border-[#58CC02]"
+                              }`}
+                            >
+                              {s}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div>
+                      <Label htmlFor="institution" className="text-sm font-bold text-gray-500">Institución</Label>
+                      <Input id="institution" value={form.institution} onChange={update("institution")}
+                        placeholder="Nombre del colegio" maxLength={150} className="h-12 rounded-xl mt-1 border-2 border-gray-200" />
+                    </div>
+                  </div>
+                )}
+
+                {selectedRole === "parent" && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label htmlFor="child_name" className="text-sm font-bold text-gray-500">Nombre del hijo/a</Label>
+                      <Input id="child_name" value={form.child_name} onChange={update("child_name")}
+                        placeholder="Nombre del estudiante" maxLength={100} className="h-12 rounded-xl mt-1 border-2 border-gray-200" />
+                    </div>
+                    <div>
+                      <Label htmlFor="institution" className="text-sm font-bold text-gray-500">Institución</Label>
+                      <Input id="institution" value={form.institution} onChange={update("institution")}
+                        placeholder="Nombre del colegio" maxLength={150} className="h-12 rounded-xl mt-1 border-2 border-gray-200" />
+                    </div>
+                  </div>
+                )}
+
+                {selectedRole === "admin" && (
                   <div>
                     <Label htmlFor="institution" className="text-sm font-bold text-gray-500">Institución</Label>
                     <Input id="institution" value={form.institution} onChange={update("institution")}
                       placeholder="Nombre del colegio" maxLength={150} className="h-12 rounded-xl mt-1 border-2 border-gray-200" />
                   </div>
-                </div>
+                )}
               </>
             )}
             <div>
